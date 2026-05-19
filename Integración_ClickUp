@@ -1,0 +1,103 @@
+import requests
+
+# =====================
+# CONFIGURACIÓN
+# =====================
+
+# DefectDojo
+DEFECTDOJO_URL = "http://172.208.11.6:8888"
+DEFECTDOJO_API_KEY = "0abf76c2b20106330db4925fd57e0f8b8cc200af"
+PRODUCT_ID = 7  # 🔥 Producto específico
+
+HEADERS_DD = {
+    "Authorization": f"Token {DEFECTDOJO_API_KEY}"
+}
+
+# ClickUp
+CLICKUP_API_TOKEN = "pk_192148788_29N89S46UM3UT1JMHYPIQ1GGHKPDVNII"
+CLICKUP_LIST_ID = "901319731538"
+
+HEADERS_CU = {
+    "Authorization": CLICKUP_API_TOKEN,
+    "Content-Type": "application/json"
+}
+
+# =====================
+# OBTENER FINDINGS CRITICAL
+# =====================
+
+def get_critical_findings():
+    """
+    Trae hallazgos activos Critical
+    SOLO del producto indicado.
+    """
+
+    url = f"{DEFECTDOJO_URL}/api/v2/findings/"
+
+    params = {
+        "severity": "Critical",
+        "active": "true",
+        "test__engagement__product": PRODUCT_ID,  # 🔥 filtro correcto por producto
+        "limit": 200
+    }
+
+    response = requests.get(url, headers=HEADERS_DD, params=params)
+
+    if response.status_code != 200:
+        print(f"❌ Error al obtener findings: {response.status_code} - {response.text}")
+        return []
+
+    try:
+        return response.json().get("results", [])
+    except Exception as e:
+        print(f"❌ Error decodificando JSON: {e}")
+        print(f"Respuesta del servidor: {response.text}")
+        return []
+
+
+# =====================
+# CREAR TAREA EN CLICKUP
+# =====================
+
+def create_clickup_task(title, description):
+
+    url = f"https://api.clickup.com/api/v2/list/{CLICKUP_LIST_ID}/task"
+
+    payload = {
+        "name": title,
+        "description": description,
+        "priority": 4,  # 🔥 Urgent (Critical)
+        "tags": ["Critical", "DefectDojo"]
+    }
+
+    response = requests.post(url, headers=HEADERS_CU, json=payload)
+
+    if response.status_code in [200, 201]:
+        print(f"✅ Tarea creada: {title}")
+    else:
+        print(f"❌ Error al crear tarea: {response.status_code} - {response.text}")
+
+
+# =====================
+# MAIN
+# =====================
+
+if __name__ == "__main__":
+
+    findings = get_critical_findings()
+
+    print(f"\n🔎 Encontrados {len(findings)} findings Critical para el producto {PRODUCT_ID}\n")
+
+    for f in findings:
+
+        title = f.get("title", "Sin título")
+        severity = f.get("severity", "N/A")
+
+        description = f"""**Severidad:** {severity}
+**Producto ID:** {PRODUCT_ID}
+**Detalles:** {f.get("description", "No hay descripción")}
+**URL DefectDojo:** {DEFECTDOJO_URL}/findings/{f.get('id')}/"""
+
+        print(f"- {title} | Severidad: {severity}")
+
+        create_clickup_task(title, description)
