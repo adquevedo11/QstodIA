@@ -105,22 +105,31 @@ def _build_defectdojo_report(request: DefectDojoRequest) -> ReadinessReport:
     llm = LLMEnrichmentAgent.from_settings()
     findings_by_id = {f.id: f for f in findings}
 
-    ENRICH_SEVERITIES = {"Critical", "High", "Medium"}
+    # Solo enriquecer Critical/High para no exceder timeout con lotes grandes
+    ENRICH_SEVERITIES = {"Critical", "High"}
+    # Máximo de hallazgos enriquecidos con LLM por categoría
+    MAX_LLM_ENRICH = 8
 
-    def _enrich_list(decisions):
+    def _enrich_list(decisions, max_enrich: int = MAX_LLM_ENRICH):
         import time
         enriched = []
+        llm_count = 0
         for d in decisions:
-            if d.finding_id in findings_by_id and d.severity in ENRICH_SEVERITIES:
+            if (llm_count < max_enrich
+                    and d.finding_id in findings_by_id
+                    and d.severity in ENRICH_SEVERITIES):
                 enriched.append(llm.enrich(findings_by_id[d.finding_id], d))
-                time.sleep(2)
+                llm_count += 1
+                time.sleep(0.5)
             else:
                 enriched.append(d)
+        print(f"[LLM] Enriquecidos {llm_count}/{len(decisions)} hallazgos")
         return enriched
 
     enriched_blockers = _enrich_list(report.blockers)
     enriched_high = _enrich_list(report.high_pre_go_live)
-    enriched_post = _enrich_list(report.post_go_live)
+    # post_go_live no se enriquece (prioridad baja, ahorra tiempo)
+    enriched_post = report.post_go_live
 
     final_report = report.model_copy(update={
         "blockers": enriched_blockers,
