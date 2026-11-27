@@ -149,5 +149,7 @@ class LLMEnrichmentAgent:
             enrichment = self._backend.enrich(finding, decision)
             return decision.model_copy(update={"llm_enrichment": enrichment})
         except Exception as e:
-            print(f"[LLM] Error al enriquecer {finding.id}: {e}")
+            import traceback
+            print(f"[LLM] Error al enriquecer finding_id={finding.id} título='{finding.title}': {e}")
+            traceback.print_exc()
             return decision

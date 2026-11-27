@@ -29,7 +29,21 @@ class DefectDojoRequest(BaseModel):
 
 @router.get("/health")
 def health():
-    return {"status": "ok", "service": "go-live-readiness-agent"}
+    from app.config import settings
+    return {
+        "status": "ok",
+        "service": "go-live-readiness-agent",
+        "llm_enabled": settings.llm_enabled,
+        "llm_provider": settings.llm_provider if settings.llm_enabled else None,
+        "llm_model": settings.llm_model if settings.llm_enabled else None,
+    }
+
+
+@router.delete("/cache/{engagement_id}")
+def invalidate_cache(engagement_id: int):
+    from app import cache
+    cache.invalidate(engagement_id)
+    return {"status": "ok", "engagement_id": engagement_id, "message": "Caché invalidada"}
 
 
 @router.post("/readiness/analyze", response_model=ReadinessReport)
@@ -149,3 +163,78 @@ def report_defectdojo_pdf(request: DefectDojoRequest) -> Response:
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+# ── Pentest AI Endpoints ──────────────────────────────────────────────────────
+
+from typing import Optional as Opt
+
+class EnrichFindingRequest(BaseModel):
+    title: str
+    severity: Opt[str] = None
+    cvss_score: Opt[float] = None
+    cvss_vector: Opt[str] = None
+    affected_component: Opt[str] = None
+    industry: Opt[str] = None
+    project_title: str = ""
+
+class GenerateSummaryRequest(BaseModel):
+    project_title: str
+    industry: Opt[str] = None
+    pentest_type: Opt[str] = None
+    scope: Opt[str] = None
+    objectives: Opt[str] = None
+    findings: list[dict] = []
+
+class GenerateConclusionsRequest(BaseModel):
+    project_title: str
+    industry: Opt[str] = None
+    pentest_type: Opt[str] = None
+    findings: list[dict] = []
+
+
+@router.post("/api/pentest/enrich-finding")
+def enrich_finding(req: EnrichFindingRequest):
+    from app.agents.pentest_agent import enrich_finding as _enrich
+    result = _enrich(
+        title=req.title,
+        severity=req.severity,
+        cvss_score=req.cvss_score,
+        cvss_vector=req.cvss_vector,
+        component=req.affected_component,
+        industry=req.industry,
+        project_title=req.project_title,
+    )
+    if "error" in result:
+        raise HTTPException(status_code=503, detail=result["error"])
+    return result
+
+
+@router.post("/api/pentest/generate-summary")
+def generate_summary(req: GenerateSummaryRequest):
+    from app.agents.pentest_agent import generate_executive_summary as _gen
+    result = _gen(
+        project_title=req.project_title,
+        industry=req.industry,
+        pentest_type=req.pentest_type,
+        scope=req.scope,
+        objectives=req.objectives,
+        findings=req.findings,
+    )
+    if "error" in result:
+        raise HTTPException(status_code=503, detail=result["error"])
+    return result
+
+
+@router.post("/api/pentest/generate-conclusions")
+def generate_conclusions(req: GenerateConclusionsRequest):
+    from app.agents.pentest_agent import generate_conclusions as _gen
+    result = _gen(
+        project_title=req.project_title,
+        industry=req.industry,
+        pentest_type=req.pentest_type,
+        findings=req.findings,
+    )
+    if "error" in result:
+        raise HTTPException(status_code=503, detail=result["error"])
+    return result
