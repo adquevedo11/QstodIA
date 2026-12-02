@@ -3449,15 +3449,15 @@ def calculate_possible_related_actions_for_similar_finding(
 
 # ── FEAT-016 / FEAT-020: Triage inteligente y remediación asistida con IA ────
 
-import json as _json
 import os as _os
 
 import requests as _requests  # noqa: PLC0415 -- lazy import keeps the module light
+from django.contrib.auth.decorators import login_required as _login_required  # noqa: PLC0415
 
 _AGENT_URL = _os.environ.get("GOLIVE_AGENT_URL", "http://go-live-agent:8001")
 
 
-@login_required
+@_login_required
 @require_POST
 def ai_enrich_finding(request: HttpRequest, fid: int) -> JsonResponse:
     """Llama al agente IA para enriquecer un hallazgo con análisis CVSS y remediación."""
@@ -3495,4 +3495,3 @@ def ai_enrich_finding(request: HttpRequest, fid: int) -> JsonResponse:
     except Exception as exc:
         logger.error("[ai_enrich_finding] fid=%s error=%s", fid, exc)
         return JsonResponse({"error": str(exc)}, status=500)
-    return actions
