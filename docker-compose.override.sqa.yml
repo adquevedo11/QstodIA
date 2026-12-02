@@ -84,6 +84,12 @@ services:
         target: /app/dojo/settings/settings.py
         read_only: true
 
+      # ── Módulo LLM Config ───────────────────────────────────────────────
+      - type: bind
+        source: ./dojo/llm_config
+        target: /app/dojo/llm_config
+        read_only: true
+
       # ── Módulo License Manager ───────────────────────────────────────────
       - type: bind
         source: ./dojo/license_manager
