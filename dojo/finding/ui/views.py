@@ -3446,4 +3446,53 @@ def calculate_possible_related_actions_for_similar_finding(
             },
         ))
 
+
+# ── FEAT-016 / FEAT-020: Triage inteligente y remediación asistida con IA ────
+
+import json as _json
+import os as _os
+
+import requests as _requests  # noqa: PLC0415 -- lazy import keeps the module light
+
+_AGENT_URL = _os.environ.get("GOLIVE_AGENT_URL", "http://go-live-agent:8001")
+
+
+@login_required
+@require_POST
+def ai_enrich_finding(request: HttpRequest, fid: int) -> JsonResponse:
+    """Llama al agente IA para enriquecer un hallazgo con análisis CVSS y remediación."""
+    finding = get_object_or_404(Finding, pk=fid)
+
+    # Obtener contexto de industria desde el producto si existe
+    industry = ""
+    product = finding.test.engagement.product
+    if hasattr(product, "product_type") and product.product_type:
+        industry = product.product_type.name or ""
+
+    payload = {
+        "title": finding.title,
+        "severity": finding.severity or "Medium",
+        "cvss_score": float(finding.cvssv3_score) if finding.cvssv3_score else None,
+        "cvss_vector": finding.cvssv3 or "",
+        "affected_component": finding.component_name or "",
+        "industry": industry,
+        "project_title": product.name,
+    }
+
+    try:
+        resp = _requests.post(
+            f"{_AGENT_URL}/api/pentest/enrich-finding",
+            json=payload,
+            timeout=60,
+        )
+        resp.raise_for_status()
+        return JsonResponse(resp.json())
+    except _requests.exceptions.ConnectionError:
+        return JsonResponse(
+            {"error": "No se pudo conectar al agente IA. Verifica que el contenedor go-live-agent esté activo."},
+            status=503,
+        )
+    except Exception as exc:
+        logger.error("[ai_enrich_finding] fid=%s error=%s", fid, exc)
+        return JsonResponse({"error": str(exc)}, status=500)
     return actions
