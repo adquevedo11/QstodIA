@@ -1568,13 +1568,18 @@
         $('body').removeClass('modal-open');
         $('.modal-backdrop').remove();
 
+        function sqa_closeAiModal() {
+            var m = $('#aiEnrichModal');
+            if (m.data('bs.modal')) { m.modal('hide'); } else { m.remove(); $('body').removeClass('modal-open'); $('.modal-backdrop').remove(); }
+        }
+
         // Crear modal en el momento del clic (no existe antes en el DOM)
         var modalHtml =
             '<div class="modal fade" id="aiEnrichModal" tabindex="-1" role="dialog">' +
             '<div class="modal-dialog modal-lg" role="document">' +
             '<div class="modal-content">' +
             '<div class="modal-header" style="background:#03287D;color:#fff;">' +
-            '<button type="button" class="close" data-dismiss="modal" style="color:#fff;opacity:1;">&times;</button>' +
+            '<button type="button" class="close" data-dismiss="modal" onclick="sqa_closeAiModal()" style="color:#fff;opacity:1;">&times;</button>' +
             '<h4 class="modal-title"><i class="fa-solid fa-robot"></i> Análisis IA — Triage &amp; Remediación</h4>' +
             '</div>' +
             '<div class="modal-body">' +
@@ -1585,7 +1590,7 @@
             '<div id="aiEnrichResult" style="display:none;"></div>' +
             '</div>' +
             '<div class="modal-footer">' +
-            '<button type="button" class="btn btn-default" data-dismiss="modal">Cerrar</button>' +
+            '<button type="button" class="btn btn-default" data-dismiss="modal" onclick="sqa_closeAiModal()">Cerrar</button>' +
             '</div>' +
             '</div></div></div>';
 
@@ -1607,41 +1612,36 @@
             contentType: 'application/json',
             data: JSON.stringify({}),
             headers: { 'X-CSRFToken': csrfToken },
-            timeout: 20000,
+            timeout: 30000,
             success: function(data) {
-                $('#aiEnrichLoading').hide();
-                var html = '';
-                if (data.error) {
-                    html = '<div class="alert alert-danger">' + data.error + '</div>';
-                } else {
-                    var sev = data.severity || '';
-                    var sevColor = {Critical:'danger', High:'warning', Medium:'info', Low:'success', Info:'default'}[sev] || 'default';
-                    html += '<div class="row">';
-                    html += '<div class="col-md-4">';
-                    html += '<h5><i class="fa-solid fa-gauge-high"></i> Métricas sugeridas</h5>';
-                    html += '<table class="table table-condensed">';
-                    if (data.severity) html += '<tr><td><b>Severidad</b></td><td><span class="label label-' + sevColor + '">' + data.severity + '</span></td></tr>';
-                    if (data.cvss_score) html += '<tr><td><b>CVSS Score</b></td><td><b>' + data.cvss_score + '</b></td></tr>';
-                    if (data.cvss_vector) html += '<tr><td><b>Vector CVSS</b></td><td><code style="font-size:10px;">' + data.cvss_vector + '</code></td></tr>';
-                    if (data.cwe) html += '<tr><td><b>CWE</b></td><td>' + data.cwe + '</td></tr>';
-                    html += '</table></div>';
-                    html += '<div class="col-md-8">';
-                    if (data.summary) html += '<h5>Resumen</h5><p>' + data.summary.replace(/\n/g,'<br>') + '</p>';
-                    if (data.description) html += '<h5>Descripción enriquecida</h5><p>' + data.description.replace(/\n/g,'<br>') + '</p>';
-                    if (data.remediation || data.mitigation) html += '<h5>Remediación recomendada</h5><div class="alert alert-success">' + (data.remediation || data.mitigation).replace(/\n/g,'<br>') + '</div>';
-                    if (data.references && data.references.length) {
-                        html += '<h5>Referencias</h5><ul>';
-                        data.references.forEach(function(r){ html += '<li><a href="' + r + '" target="_blank">' + r + '</a></li>'; });
-                        html += '</ul>';
+                try {
+                    $('#aiEnrichLoading').hide();
+                    var html = '';
+                    if (data.error) {
+                        html = '<div class="alert alert-danger">' + data.error + '</div>';
+                    } else {
+                        // El agente retorna: description, steps_to_reproduce, impact, remediation, references (string)
+                        html += '<div style="max-height:70vh;overflow-y:auto;padding:5px;">';
+                        if (data.description) html += '<h5><b>Descripción</b></h5><p>' + data.description.replace(/\n/g,'<br>') + '</p>';
+                        if (data.impact) html += '<h5><b>Impacto</b></h5><p>' + data.impact.replace(/\n/g,'<br>') + '</p>';
+                        if (data.steps_to_reproduce) html += '<h5><b>Pasos para reproducir</b></h5><p>' + data.steps_to_reproduce.replace(/\n/g,'<br>') + '</p>';
+                        if (data.remediation) html += '<h5><b>Remediación recomendada</b></h5><div class="alert alert-success">' + data.remediation.replace(/\n/g,'<br>') + '</div>';
+                        if (data.references) {
+                            html += '<h5><b>Referencias</b></h5><p>' + String(data.references).replace(/\n/g,'<br>') + '</p>';
+                        }
+                        html += '</div><hr><small class="text-muted"><i class="fa-solid fa-robot"></i> Generado por QustodIA AI Agent</small>';
                     }
-                    html += '</div></div><hr><small class="text-muted"><i class="fa-solid fa-robot"></i> Generado por QustodIA AI Agent</small>';
+                    $('#aiEnrichResult').html(html).show();
+                } catch(e) {
+                    $('#aiEnrichLoading').hide();
+                    $('#aiEnrichResult').html('<div class="alert alert-danger">Error al procesar la respuesta: ' + e.message + '</div>').show();
                 }
-                $('#aiEnrichResult').html(html).show();
             },
-            error: function(xhr) {
+            error: function(xhr, status) {
                 $('#aiEnrichLoading').hide();
                 var msg = 'Error al contactar al agente IA.';
-                try { msg = JSON.parse(xhr.responseText).error || msg; } catch(e) {}
+                if (status === 'timeout') { msg = 'El agente IA tardó demasiado. Inténtalo de nuevo.'; }
+                else { try { msg = JSON.parse(xhr.responseText).error || msg; } catch(e) {} }
                 $('#aiEnrichResult').html('<div class="alert alert-danger">' + msg + '</div>').show();
             }
         });
