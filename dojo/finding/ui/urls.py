@@ -183,6 +183,6 @@ urlpatterns = [
     # re_path(r'^finding/(?P<fid>\d+)/jira/push', views.finding_link_to_jira, name='finding_link_to_jira'),
 
     # IA: Enriquecimiento y remediación asistida (FEAT-016 / FEAT-020)
-    re_path(r"^finding/(?P<fid>\d+)/ai/enrich$", views.ai_enrich_finding, name="ai_enrich_finding"),
+    re_path(r"^finding/(?P<fid>\d+)/ai/enrich$", views.ai_enrich_finding, name="finding_ai_enrich"),
 
 ]

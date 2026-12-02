@@ -1562,16 +1562,16 @@
 
     {# ── FEAT-016/020: Modal creado dinámicamente — no existe en DOM hasta que el usuario hace clic #}
     <script>
+    function sqa_closeAiModal() {
+        var m = $('#aiEnrichModal');
+        if (m.length && m.data('bs.modal')) { m.modal('hide'); }
+        else { m.remove(); $('body').removeClass('modal-open'); $('.modal-backdrop').remove(); }
+    }
     function sqa_aiEnrich(findingId) {
         // Eliminar cualquier modal previo
         $('#aiEnrichModal').remove();
         $('body').removeClass('modal-open');
         $('.modal-backdrop').remove();
-
-        function sqa_closeAiModal() {
-            var m = $('#aiEnrichModal');
-            if (m.data('bs.modal')) { m.modal('hide'); } else { m.remove(); $('body').removeClass('modal-open'); $('.modal-backdrop').remove(); }
-        }
 
         // Crear modal en el momento del clic (no existe antes en el DOM)
         var modalHtml =
@@ -1606,8 +1606,9 @@
         $('#aiEnrichModal').modal('show');
 
         var csrfToken = '{{ csrf_token }}';
+        var enrichUrl = '{% url "finding_ai_enrich" finding.id %}';
         $.ajax({
-            url: '/finding/' + findingId + '/ai/enrich',
+            url: enrichUrl,
             type: 'POST',
             contentType: 'application/json',
             data: JSON.stringify({}),
