@@ -1605,14 +1605,10 @@
 
         $('#aiEnrichModal').modal('show');
 
-        var csrfToken = '{{ csrf_token }}';
         var enrichUrl = '{% url "finding_ai_enrich" finding.id %}';
         $.ajax({
             url: enrichUrl,
-            type: 'POST',
-            contentType: 'application/json',
-            data: JSON.stringify({}),
-            headers: { 'X-CSRFToken': csrfToken },
+            type: 'GET',
             timeout: 30000,
             success: function(data) {
                 try {

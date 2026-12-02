@@ -3458,7 +3458,6 @@ _AGENT_URL = _os.environ.get("GOLIVE_AGENT_URL", "http://go-live-agent:8001")
 
 
 @_login_required
-@require_POST
 def ai_enrich_finding(request: HttpRequest, fid: int) -> JsonResponse:
     """Llama al agente IA para enriquecer un hallazgo con análisis CVSS y remediación."""
     finding = get_object_or_404(Finding, pk=fid)
