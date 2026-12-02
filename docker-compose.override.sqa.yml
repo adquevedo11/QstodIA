@@ -83,7 +83,6 @@ services:
         source: ./dojo/settings/settings.py
         target: /app/dojo/settings/settings.py
         read_only: true
-        read_only: true
 
       # ── Módulo License Manager ───────────────────────────────────────────
       - type: bind
