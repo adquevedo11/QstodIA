@@ -3483,7 +3483,7 @@ def ai_enrich_finding(request: HttpRequest, fid: int) -> JsonResponse:
         resp = _requests.post(
             f"{_AGENT_URL}/api/pentest/enrich-finding",
             json=payload,
-            timeout=60,
+            timeout=20,
         )
         resp.raise_for_status()
         return JsonResponse(resp.json())

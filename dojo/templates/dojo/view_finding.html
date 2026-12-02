@@ -1561,7 +1561,7 @@
     {% include "dojo/filter_js_snippet.html" %}
 
     {# ── FEAT-016/020: Modal de análisis IA ─────────────────────────────────── #}
-    <div class="modal fade" id="aiEnrichModal" tabindex="-1" role="dialog" aria-labelledby="aiEnrichModalLabel">
+    <div class="modal fade" id="aiEnrichModal" tabindex="-1" role="dialog" aria-labelledby="aiEnrichModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-lg" role="document">
             <div class="modal-content">
                 <div class="modal-header" style="background:#03287D;color:#fff;">
@@ -1599,6 +1599,7 @@
             contentType: 'application/json',
             data: JSON.stringify({}),
             headers: { 'X-CSRFToken': csrfToken },
+            timeout: 20000,
             success: function(data) {
                 $('#aiEnrichLoading').hide();
                 var html = '';

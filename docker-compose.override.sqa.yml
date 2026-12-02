@@ -72,6 +72,14 @@ services:
         target: /app/dojo/models.py
         read_only: true
       - type: bind
+        source: ./dojo/finding/ui/views.py
+        target: /app/dojo/finding/ui/views.py
+        read_only: true
+      - type: bind
+        source: ./dojo/finding/ui/urls.py
+        target: /app/dojo/finding/ui/urls.py
+        read_only: true
+      - type: bind
         source: ./dojo/urls.py
         target: /app/dojo/urls.py
         read_only: true
@@ -133,6 +141,10 @@ services:
         read_only: true
 
       # ── Templates personalizados SQA SA ─────────────────────────────────
+      - type: bind
+        source: ./dojo/templates/dojo/view_finding.html
+        target: /app/dojo/templates/dojo/view_finding.html
+        read_only: true
       - type: bind
         source: ./dojo/templates/base.html
         target: /app/dojo/templates/base.html
