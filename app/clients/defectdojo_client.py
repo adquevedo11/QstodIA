@@ -30,10 +30,31 @@ class DefectDojoClient:
         return self._get(f"/api/v2/engagements/{engagement_id}/")
 
     def list_findings(self, engagement_id: int) -> list[Finding]:
-        data = self._get(f"/api/v2/findings/?test__engagement={engagement_id}&limit=500")
-        results = data.get("results", [])
-        print(f"[DefectDojo] Engagement {engagement_id}: {len(results)} hallazgos obtenidos")
-        return [self._map_finding(f) for f in results]
+        # Hallazgos activos Critical/High/Medium — los que pueden bloquear el Go-Live
+        active_query = (
+            f"/api/v2/findings/?test__engagement={engagement_id}"
+            f"&active=true&false_p=false&duplicate=false"
+            f"&severity__in=Critical,High,Medium"
+            f"&limit=1000&o=-severity"
+        )
+        active_data = self._get(active_query)
+        active_results = active_data.get("results", [])
+        active_total = active_data.get("count", len(active_results))
+        print(f"[DefectDojo] Engagement {engagement_id}: {len(active_results)}/{active_total} hallazgos activos")
+
+        # Hallazgos mitigados (active=false) — para mostrar progreso de remediación
+        mitigated_query = (
+            f"/api/v2/findings/?test__engagement={engagement_id}"
+            f"&active=false&false_p=false&duplicate=false"
+            f"&limit=300&o=-severity"
+        )
+        mitigated_data = self._get(mitigated_query)
+        mitigated_results = mitigated_data.get("results", [])
+        mitigated_total = mitigated_data.get("count", len(mitigated_results))
+        print(f"[DefectDojo] Engagement {engagement_id}: {len(mitigated_results)}/{mitigated_total} hallazgos mitigados")
+
+        all_results = active_results + mitigated_results
+        return [self._map_finding(f) for f in all_results]
 
     def add_finding_note(self, finding_id: int, note: str) -> None:
         if not self.write_enabled:
