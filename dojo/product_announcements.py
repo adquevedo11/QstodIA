@@ -46,20 +46,8 @@ class ProductAnnouncementManager:
             raise ValueError(msg)
 
     def _add_session_banner(self, request: HttpRequest, message: str):
-        """Store a banner in the session for rendering via additional_banners."""
-        try:
-            banners = request.session.get("_product_banners", [])
-            banners.append({
-                "source": "product_announcement",
-                "message": str(_(message)),
-                "style": "info",
-                "url": "",
-                "link_text": "",
-                "expanded_html": None,
-            })
-            request.session["_product_banners"] = banners
-        except Exception:
-            logger.exception(f"Error storing product announcement banner: {message}")
+        # QustodIA: banners publicitarios de DefectDojo desactivados
+        pass
 
     def _add_api_response_key(self, message: str, data: dict) -> dict:
         """Update the response data in place"""

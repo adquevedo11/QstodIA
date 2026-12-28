@@ -76,6 +76,7 @@ files=(
   "docker/extra_settings/50_qustodia.py"
   "dojo/apps.py"
   "dojo/urls.py"
+  "dojo/product_announcements.py"
 )
 
 for f in "${files[@]}"; do
